@@ -69,7 +69,16 @@ class Cluster(unittest.TestCase):
                 codes = list(pool.map(attempt, range(40)))
             self.assertEqual(codes.count(200), 1)
             self.assertEqual(codes.count(412), 39)
-            self.assertEqual(request(self.p, "kv/seat"), (200, str(codes.index(200)).encode()))
+            winner = str(codes.index(200)).encode()
+            self.assertEqual(request(self.p, "kv/seat"), (200, winner))
+            self.assertEqual(request(self.p, "revision"), (200, b"1\n"))
+
+        journal = self.log.read_bytes()
+        with node(self.p, self.log):
+            wait_for(self.p, 1)
+            self.assertEqual(request(self.p, "kv/seat", b"late", claim=True)[0], 412)
+            self.assertEqual(request(self.p, "kv/seat"), (200, winner))
+            self.assertEqual(self.log.read_bytes(), journal)
             self.assertEqual(request(self.p, "revision"), (200, b"1\n"))
 
     def test_replica_catches_up_across_batches(self):
