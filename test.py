@@ -138,6 +138,22 @@ class Cluster(unittest.TestCase):
                 self.assertEqual(request(self.p, "kv/a", data)[0], 200)
                 self.assertEqual(request(self.p, "kv/a"), (200, data))
 
+    def test_rejects_unsupported_conditional_header_without_mutation(self):
+        with node(self.p, self.log):
+            wait_for(self.p, 0)
+            conn = http.client.HTTPConnection("127.0.0.1", self.p, timeout=10)
+            try:
+                conn.request("PUT", "/kv/seat", b"Ada",
+                             {"If-None-Match": '"version-1"'})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 400)
+                self.assertEqual(response.read(),
+                                 b"Only If-None-Match: * is supported\\n")
+            finally:
+                conn.close()
+            self.assertEqual(request(self.p, "revision"), (200, b"0\\n"))
+            self.assertEqual(request(self.p, "kv/seat")[0], 404)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
