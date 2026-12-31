@@ -148,7 +148,7 @@ class Cluster(unittest.TestCase):
                 response = conn.getresponse()
                 self.assertEqual(response.status, 400)
                 self.assertEqual(response.read(),
-                                 b"Only If-None-Match: * is supported\\n")
+                                 b"Only If-None-Match: * is supported\n")
             finally:
                 conn.close()
             self.assertEqual(request(self.p, "revision"), (200, b"0\\n"))
